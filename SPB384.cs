@@ -5,29 +5,9 @@ namespace SpbAlgorithm
 {
     public class SPB384
     {
-        public static ulong GodKey = 0xB2A711ACF336A8E2;
-        public static string Hash(string message)
-        {
-            ulong e1 = 0xC9C47481EA967B9B;
-            ulong e2 = 0x4BC4748350704D19;
-            ulong e3 = 0xAAECB4835079F4F6;
-            ulong e4 = 0xD9FE76A2CCAE78E2;
-            ulong e5 = 0xA95731C78331353B;
-            ulong e6 = 0xD1F739C6B8157E27;
-            ulong e7 = 0xFA4B72F32180355A;
-            ulong e8 = 0xA4B5206204967C69;
-            ulong e9 = 0xA95780332B31353B;
-            ulong e10 = 0xCEE2BD4CF4967C69;
-            ulong e11 = 0x5523B142AA704A4B;
-            ulong e12 = 0xF9E5F34C6F7CE278;
+        public const ulong GodKey = 0xB2A711ACF336A8E2;
 
-            ulong[] Angels = new ulong[] {
-0xCCB5CD01E2A374AB,0xC118E3516E7B8CB8,0xD8B2998FB82BD850,0xD918E458E4E49C48,0x1249934C6F8D7AD7,0xC61F36FAE00874FA
-,0xBE1A934C6F8A8AE8,0x0D1A934B294C8948,0x8E96DA7E59BA5D79,0x78097482DF9F6891,0xB7B9D481E9E1C951,0x64B1CD04D060F841
-,0x0D1A948361AB6C08,0x50BE9A1A13F2F941,0x66CCF34A1AC6EC86,0x18B9D482DF762A73,0x788A47633A198D91,0x0D6400E7EB937E1C
-,0x93E5F484C6BAF0FB,0xD35D134A192DA458,0x1246E7634CFB3666,0xFF649B8BA22EC93D,0x6983F7A7A232D9D5,0xF3148EB3A22EC193
-        };
-            ulong[] key = new ulong[] {
+        private static readonly ulong[] key = new ulong[] {
 
 0x494A4313C75417D1,0xF627BBF7C15BC36D,0x687F7430C19BAC98,0x468C24F9CD53E761,0x6D18DB23C753E643,0x92BDCAB5C35BD873
 ,0x62785B55C35BD873,0x92835B95C35BD873,0x9404BCBBC15BC50C,0x53485358B135F781,0x9CC4734B91360127,0x411C9358B135F40B
@@ -49,50 +29,71 @@ namespace SpbAlgorithm
 ,0xE2D15FC69D540C45,0xB7D419F3C153E751,0xED661B129D540B77,0xE1CAF34A1AC9AC09,0x6C90991F7153E643,0x8B32FBADC556E35B
 ,0xC0B2A055C556E2F8,0x71D15FC69D53E761,0xFBB9FBBE9D53E643,0x95E965E9C35BC793,0xBB24136A9D5417CE,0xEC4953CE9D53E761
 
-            };
+        };
 
+        public static string Hash(string message)
+        {
+            if (message == null)
+                throw new ArgumentNullException(nameof(message));
 
-            StringBuilder FirstTextByte = new StringBuilder();
-            StringBuilder FirstTextlength = new StringBuilder();
+            ulong e1 = 0xC9C47481EA967B9B;
+            ulong e2 = 0x4BC4748350704D19;
+            ulong e3 = 0xAAECB4835079F4F6;
+            ulong e4 = 0xD9FE76A2CCAE78E2;
+            ulong e5 = 0xA95731C78331353B;
+            ulong e6 = 0xD1F739C6B8157E27;
+            ulong e7 = 0xFA4B72F32180355A;
+            ulong e8 = 0xA4B5206204967C69;
+            ulong e9 = 0xA95780332B31353B;
+            ulong e10 = 0xCEE2BD4CF4967C69;
+            ulong e11 = 0x5523B142AA704A4B;
+            ulong e12 = 0xF9E5F34C6F7CE278;
 
-            foreach (char c in message.ToCharArray())
+            ulong[] Angels = new ulong[] {
+0xCCB5CD01E2A374AB,0xC118E3516E7B8CB8,0xD8B2998FB82BD850,0xD918E458E4E49C48,0x1249934C6F8D7AD7,0xC61F36FAE00874FA
+,0xBE1A934C6F8A8AE8,0x0D1A934B294C8948,0x8E96DA7E59BA5D79,0x78097482DF9F6891,0xB7B9D481E9E1C951,0x64B1CD04D060F841
+,0x0D1A948361AB6C08,0x50BE9A1A13F2F941,0x66CCF34A1AC6EC86,0x18B9D482DF762A73,0x788A47633A198D91,0x0D6400E7EB937E1C
+,0x93E5F484C6BAF0FB,0xD35D134A192DA458,0x1246E7634CFB3666,0xFF649B8BA22EC93D,0x6983F7A7A232D9D5,0xF3148EB3A22EC193
+        };
+
+            byte[] messageBytes = Encoding.UTF8.GetBytes(message);
+            int rem = (messageBytes.Length + 1) % 192;
+            int padZeroBytes = rem <= 176 ? (176 - rem) : (368 - rem);
+            int totalBytes = messageBytes.Length + 1 + padZeroBytes + 16;
+
+            byte[] padded = new byte[totalBytes];
+            Buffer.BlockCopy(messageBytes, 0, padded, 0, messageBytes.Length);
+            padded[messageBytes.Length] = 0xC0;
+
+            ulong lengthWithKey = GodKey + ((ulong)messageBytes.Length * 8);
+            for (int i = 0; i < 8; i++)
             {
-                FirstTextByte.Append(Convert.ToString(c, 2).PadLeft(8, '0'));
+                padded[totalBytes - 8 + i] = (byte)(lengthWithKey >> (56 - i * 8));
             }
-            int FirstTextByte_length = FirstTextByte.Length;
-            FirstTextByte.Append(1);
-            FirstTextByte.Append(1);
-            FirstTextByte.Append(0);
-            while ((FirstTextByte.Length % 1536) != 1408)
-            {
-                FirstTextByte.Append(0);
-            }
-            GodKey += (ulong)FirstTextByte_length;
-            FirstTextlength.Append(Convert.ToString((long)GodKey, 2).PadLeft(128, '0'));
-            FirstTextByte.Append(FirstTextlength.ToString());
 
             //----------------------------------------
 
-            int TempBytelength = FirstTextByte.ToString().Length / 1536;
-            string[] TempByteArray = new string[TempBytelength];
-            for (int i = 0, k = 0; i < FirstTextByte.ToString().Length; i += 1536, k++)
-            {
-                TempByteArray[k] = FirstTextByte.ToString().Substring(i, 1536);
-            }
+            ulong[] AngelArray = new ulong[24];
+            ulong[] splitByte = new ulong[24];
 
-            for (int x = 0; x < TempBytelength; x++)
+            for (int blockOffset = 0; blockOffset < totalBytes; blockOffset += 192)
             {
-                ulong[] AngelArray = new ulong[24];
-
-                ulong[] splitByte = new ulong[TempByteArray[x].Length / 64];
-                for (int i = 0, k = 0; i < TempByteArray[x].Length; i += 64, k++)
+                for (int k = 0; k < 24; k++)
                 {
-                     splitByte[k] = Convert.ToUInt64(TempByteArray[x].Substring(i, 64), 2);
+                    int o = blockOffset + (k * 8);
+                    splitByte[k] = ((ulong)padded[o] << 56)
+                                 | ((ulong)padded[o + 1] << 48)
+                                 | ((ulong)padded[o + 2] << 40)
+                                 | ((ulong)padded[o + 3] << 32)
+                                 | ((ulong)padded[o + 4] << 24)
+                                 | ((ulong)padded[o + 5] << 16)
+                                 | ((ulong)padded[o + 6] << 8)
+                                 | padded[o + 7];
                 }
 
                 for (int i = 0; i <= 23; i++)
                 {
-                    AngelArray[i] = (splitByte[i] + Angels[i % 24]);
+                    AngelArray[i] = (splitByte[i] + Angels[i]);
                 }
 
                 for (int i = 0; i <= 23; i++)
@@ -102,19 +103,18 @@ namespace SpbAlgorithm
 
                 }
 
-            }
+                for (int i = 0; i < 38; i++)
+                {
+                    ulong temp1 = e1 + (Angels[i % 24] ^ key[i]) + ((e5 << 9) | (e5 >> 55));
+                    ulong temp2 = e6 + (Angels[(i + 8) % 24] ^ key[i + 38]) + ((e2 << 8) | (e2 >> 56));
+                    ulong temp3 = e9 + (Angels[(i + 16) % 24] ^ key[i + 76]) + ((e8 << 7) | (e8 >> 57));
 
-            for (int i = 0; i < 38; i++)
-            {
-                ulong temp1 = e1 + (Angels[i % 24] ^ key[i]) + ((e5 << 9) | (e5 >> 23));
-                ulong temp2 = e6 + (Angels[(i + 8) % 24] ^ key[i + 38]) + ((e2 << 8) | (e2 >> 24));
-                ulong temp3 = e9 + (Angels[(i + 16) % 24] ^ key[i + 76]) + ((e8 << 7) | (e8 >> 25));
-
-                e1 = e2; e2 = e3; e3 = e4; e4 = e5 + temp1;
-                e5 = e6; e6 = e7; e7 = e8; e8 = e9 + temp2;
-                e9 = e10; e10 = e11; e11 = e12; e12 = e1 + temp3;
+                    e1 = e2; e2 = e3; e3 = e4; e4 = e5 + temp1;
+                    e5 = e6; e6 = e7; e7 = e8; e8 = e9 + temp2;
+                    e9 = e10; e10 = e11; e11 = e12; e12 = e1 + temp3;
+                }
             }
-            return string.Format("{0:X8}{1:X8}{2:X8}{3:X8}{4:X8}{5:X8} ",
+            return string.Format("{0:X16}{1:X16}{2:X16}{3:X16}{4:X16}{5:X16}",
               (e12 + e6), (e11 + e5), (e10 + e4), (e9 + e3), (e8 + e2), (e7 + e1));
         }
     }
